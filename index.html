@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>말랑수학</title>
+<meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1421" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="말랑수학">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#F4F5F8;--card:#fff;--ink:#1C242F;--sub:#5A6472;--line:#D9DEE5;--blue:#0077D9;--blue-ink:#fff;--err:#C62828;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1421;--card:#182032;--ink:#E8ECF2;--sub:#A3ADBD;--line:#2C374C;--blue:#3D9BFF;--blue-ink:#0F1421;--err:#FF8A80;color-scheme:dark}}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  padding:24px 16px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;word-break:keep-all}
+main{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-sizing:border-box}
+main[hidden]{display:none}
+.lb-mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg);margin-bottom:16px}
+h1{font-size:20px;line-height:1.4;font-weight:600;margin:0 0 8px}
+p{margin:0 0 12px;color:var(--sub)}
+p b{color:var(--ink);font-weight:600}
+.lb-note{border-left:3px solid var(--blue);padding:2px 0 2px 12px;color:var(--ink)}
+form{margin-top:20px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.lb-row{display:flex;gap:8px}
+input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+button{height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--blue);color:var(--blue-ink);font:inherit;font-weight:600;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#lb-err{color:var(--err);font-size:14px;margin:8px 0 0;min-height:1.6em}
+</style>
+</head>
+<body>
+<main id="lb" hidden>
+  <div class="lb-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+  <h1 id="lb-h">받은 링크로 여는 페이지예요</h1>
+  <p id="lb-why">이 페이지는 공유받은 링크(주소 끝에 <b>#k=</b>가 붙은 것)로만 열립니다. 한 번 열면 이 기기에서는 다음부터 주소나 즐겨찾기만으로 열려요.</p>
+  <p class="lb-note">홈 화면에 추가한 앱은 사파리와 저장 공간이 따로라서, 처음 한 번은 받은 링크를 아래에 붙여 넣어야 열려요.</p>
+  <form id="lb-form" autocomplete="off">
+    <label for="lb-in">받은 링크 붙여 넣기</label>
+    <div class="lb-row"><input id="lb-in" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…#k=…" aria-describedby="lb-err"><button type="submit">열기</button></div>
+    <p id="lb-err" role="alert"></p>
+  </form>
+</main>
+<noscript><p style="padding:24px">이 페이지는 자바스크립트를 켜야 열립니다.</p></noscript>
+<script>
+(function () {
+  var SITE = "malang-math", SW = true, BANNER = "";
+  var STORE = 'lockbox:' + SITE, RX = /^[A-Za-z0-9_-]{22}$/;
+  function ls(v) {
+    try {
+      if (v === undefined) return localStorage.getItem(STORE);
+      if (v === null) localStorage.removeItem(STORE); else localStorage.setItem(STORE, v);
+    } catch (e) { return null; }
+  }
+  function b64(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    var bin = atob(s), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  var MSG = {
+    bad: '이 열쇠로는 열리지 않아요. 열쇠가 바뀌었을 수 있으니 가장 최근에 받은 링크로 다시 열어 주세요.',
+    net: '내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.',
+    old: '이 브라우저로는 열 수 없어요. 브라우저(또는 OS)를 최신으로 업데이트해 주세요.',
+    none: '붙여 넣은 글에서 열쇠(#k= 뒤 22자)를 찾지 못했어요.'
+  };
+  function lock(why) {
+    document.getElementById('lb').hidden = false;
+    document.getElementById('lb-err').textContent = why ? MSG[why] : '';
+  }
+
+  // 1) 주소 끝 #k=열쇠&나머지 → 열쇠는 꺼내 기억하고, 주소창엔 나머지만 남긴다
+  var parts = location.hash.replace(/^#/, '').split('&'), key = null, rest = [];
+  parts.forEach(function (p) { if (p.slice(0, 2) === 'k=' && RX.test(p.slice(2))) key = p.slice(2); else if (p) rest.push(p); });
+  if (key) { try { history.replaceState(null, '', location.pathname + location.search + (rest.length ? '#' + rest.join('&') : '')); } catch (e) {} }
+  var had = ls();
+
+  function open(k) {
+    if (!(window.crypto && crypto.subtle && window.DecompressionStream && window.fetch)) return Promise.resolve(lock('old'));
+    return fetch('site.lock', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('net');
+      return r.json();
+    }).then(function (j) {
+      return crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']).then(function (ck) {
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(j.iv) }, ck, b64(j.ct)).catch(function () { throw new Error('bad'); });
+      });
+    }).then(function (buf) {
+      return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    }).then(function (txt) {
+      var files = JSON.parse(txt), page = files['index.html'];
+      ls(k);
+      var MIME = { css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', html: 'text/html' };
+      Object.keys(files).forEach(function (p) {
+        if (p === 'index.html') return;
+        var url = 'data:' + (MIME[p.split('.').pop()] || 'text/plain') + ';charset=utf-8,' + encodeURIComponent(files[p]);
+        page = page.split('="' + p + '"').join('="' + url + '"');
+      });
+      var share = location.origin + location.pathname + '#k=' + k;
+      page = page.replace(/<head(\s[^>]*)?>/i, function (m) { return m + '<script>window.__lockLink=' + JSON.stringify(share) + ';<\/script>'; });
+      document.open(); document.write(page); document.close();
+      if (SW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+      if (BANNER && !had) banner();
+    }).catch(function (e) {
+      if (e && e.message === 'bad') { if (ls() === k) ls(null); lock('bad'); }
+      else lock('net');
+    });
+  }
+
+  // 처음 연 기기에 한 번만 띄우는 안내(알겠어요를 누르면 다시 안 뜸)
+  function banner() {
+    var seen = STORE + ':seen';
+    try { if (localStorage.getItem(seen)) return; } catch (e) {}
+    var d = document.createElement('div');
+    d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483647;'
+      + 'width:min(560px,calc(100% - 32px));box-sizing:border-box;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;'
+      + 'background:#1C242F;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.28);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all';
+    var t = document.createElement('div'); t.style.flex = '1'; t.innerHTML = BANNER;
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '알겠어요';
+    b.style.cssText = 'flex:none;height:36px;padding:0 14px;border:0;border-radius:9px;background:#fff;color:#1C242F;font:inherit;font-weight:600;cursor:pointer';
+    b.onclick = function () { try { localStorage.setItem(seen, '1'); } catch (e) {} d.remove(); };
+    d.append(t, b); document.body.append(d);
+  }
+
+  document.getElementById('lb-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = document.getElementById('lb-in').value.trim(), m = /[#&]k=([A-Za-z0-9_-]{22})/.exec(v);
+    var k = m ? m[1] : (RX.test(v) ? v : null);
+    if (!k) { lock('none'); return; }
+    had = ls(); open(k);
+  });
+
+  // 잠긴 화면에 있는데 같은 탭 주소에 #k= 가 붙어 들어오면(해시만 바뀌어 새로 읽히지 않는 경우) 다시 읽는다
+  window.addEventListener('hashchange', function () { if (/(^#|&)k=[A-Za-z0-9_-]{22}/.test(location.hash)) location.reload(); });
+
+  key = key || had;
+  if (key) open(key); else lock('');
+})();
+</script>
+</body>
+</html>
