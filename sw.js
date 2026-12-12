@@ -1,7 +1,7 @@
 /* 말랑수학 오프라인 캐시
    내 파일: 네트워크 먼저(새 버전이 바로 보이게), 안 되면 저장본.
    글꼴·KaTeX(CDN): 저장본 먼저(버전이 고정된 주소라 바뀌지 않는다). */
-const CACHE = 'malang-v4-lock';
+const CACHE = 'malang-v5-lock';
 const CORE = [
   './', 'index.html', 'site.lock', 'manifest.webmanifest', 'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
